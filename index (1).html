@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Field monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#17181a; --graphite:#3a3d42; --steel:#80858c; --fog:#d9dbde;
+  --paper:#e8eaeb; --white:#fbfbfa; --alert:#c62f2f; --live:#2f9e5f;
+  --num:'Barlow Condensed','Arial Narrow',Arial,sans-serif;
+  --txt:'Barlow',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;font-family:var(--txt);color:var(--ink);background:var(--paper);-webkit-text-size-adjust:100%}
+.wrap{max-width:980px;margin:0 auto;padding:18px 16px 40px}
+
+/* header */
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.brand{font-family:var(--num);font-weight:700;font-size:28px;line-height:1}
+.brand small{display:block;font-family:var(--txt);font-weight:500;font-size:13px;color:var(--steel);margin-top:5px}
+.pill{display:flex;align-items:center;gap:8px;background:var(--white);border:1px solid var(--fog);
+  border-radius:999px;padding:7px 14px;font-size:14px;font-weight:500}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--steel);flex:none}
+.pill.live .dot{background:var(--live);animation:pulse 2s infinite}
+.pill.off .dot{background:var(--alert)}
+.pill.sleep .dot{background:var(--graphite)}
+@keyframes pulse{50%{opacity:.3}}
+
+/* water alert */
+.alert{display:none;align-items:center;gap:12px;background:var(--alert);color:#fff;border-radius:12px;
+  padding:13px 18px;margin-bottom:14px;font-weight:600;font-size:17px}
+.alert.on{display:flex}
+.alert svg{width:22px;height:22px;flex:none;fill:#fff}
+
+/* light panel */
+.sky{--bg:var(--fog);--fg:var(--ink);--mut:var(--graphite);
+  display:grid;grid-template-columns:150px 1fr;gap:30px;align-items:center;
+  background:var(--bg);color:var(--fg);border-radius:26px;padding:30px 34px;margin-bottom:14px;
+  box-shadow:inset 0 0 0 1px rgba(23,24,26,.07);transition:background .9s,color .9s}
+.sky[data-state=night]{--bg:#141517;--fg:#f4f4f2;--mut:#9aa0a7}
+.sky[data-state=dim]{--bg:#5a5e65;--fg:#f7f7f5;--mut:#d3d6da}
+.sky[data-state=day]{--bg:#cfd2d6;--fg:#17181a;--mut:#43474d}
+.sky[data-state=sun]{--bg:#f7f7f4;--fg:#17181a;--mut:#5a5e65}
+.icons{position:relative;width:150px;height:150px}
+.ico{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .8s;color:var(--fg)}
+.sky[data-state=night] .ico[data-for=night],
+.sky[data-state=dim] .ico[data-for=dim],
+.sky[data-state=day] .ico[data-for=day],
+.sky[data-state=sun] .ico[data-for=sun]{opacity:1}
+.sky[data-state=unknown] .ico[data-for=dim]{opacity:.35}
+
+.lbl{font-size:15px;font-weight:500;color:var(--mut)}
+.big{font-family:var(--num);font-weight:700;line-height:.92;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.sky .big{font-size:clamp(66px,14vw,116px);margin-top:6px}
+.unit{font-family:var(--num);font-size:28px;font-weight:500;margin-left:8px;color:var(--mut);letter-spacing:0}
+.state{font-size:22px;font-weight:600;margin-top:10px}
+.spark{display:block;width:100%;height:30px;margin-top:16px;color:var(--mut);overflow:visible}
+.spark polyline{fill:none;stroke:currentColor;stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+
+/* panels */
+.grid{display:grid;grid-template-columns:1.15fr 1fr;grid-template-areas:"soil temp" "soil hum";gap:14px}
+.panel{background:var(--white);border:1px solid var(--fog);border-radius:14px;padding:22px 26px}
+.soil{grid-area:soil}.temp{grid-area:temp}.hum{grid-area:hum}
+.panel .lbl{color:var(--steel)}
+.panel .big{font-size:68px;margin-top:6px}
+.panel .unit{font-size:24px}
+.sub{font-size:14px;color:var(--steel);margin-top:10px}
+
+.soilrow{display:flex;align-items:center;gap:22px;margin-top:12px}
+.drop{width:150px;flex:none;overflow:visible}
+.soil .big{font-size:92px}
+.soil .state{font-size:21px}
+.soil.dry .state{color:var(--alert)}
+.soil.dry .big{color:var(--alert)}
+.drop .fill1{fill:var(--ink)}
+.drop .fill2{fill:var(--graphite);opacity:.32}
+.soil.dry .drop .fill1,.soil.dry .drop .fill2{fill:var(--alert)}
+.soil.dry .drop .outline{stroke:var(--alert)}
+.lvl{transition:transform 1.4s cubic-bezier(.3,.7,.2,1)}
+.w1{animation:wave 3.4s linear infinite}
+.w2{animation:wave 5.6s linear infinite reverse}
+@keyframes wave{to{transform:translateX(-50px)}}
+.limit{font-size:13px;color:var(--steel);margin-top:14px}
+
+/* ruler scale */
+.scale{position:relative;height:12px;margin:20px 0 6px;border-radius:3px;
+  background:repeating-linear-gradient(90deg,var(--steel) 0,var(--steel) 1px,transparent 1px,transparent 10%),var(--fog)}
+.mark{position:absolute;top:-5px;left:0;width:4px;height:22px;margin-left:-2px;background:var(--ink);
+  border-radius:2px;transition:left .9s cubic-bezier(.3,.7,.2,1)}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--steel)}
+
+footer{margin-top:18px;font-size:13px;color:var(--steel)}
+
+.stale .panel,.stale .sky{opacity:.55}
+.sky,.panel{transition:opacity .6s}
+
+@media (max-width:720px){
+  .sky{grid-template-columns:96px 1fr;gap:18px;padding:22px 20px;border-radius:20px}
+  .icons{width:96px;height:96px}
+  .grid{grid-template-columns:1fr;grid-template-areas:"soil" "temp" "hum"}
+  .drop{width:120px}
+  .soil .big{font-size:76px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="cloudShape">
+      <circle cx="46" cy="72" r="17"/><circle cx="68" cy="62" r="23"/><circle cx="90" cy="74" r="14"/>
+      <rect x="30" y="72" width="74" height="19" rx="9.5"/>
+    </g>
+  </defs>
+</svg>
+
+<div class="wrap" id="app">
+  <header>
+    <div class="brand">Field monitor</div>
+    <div class="pill" id="pill"><span class="dot"></span><span id="pillTxt">Connecting to the cloud</span></div>
+  </header>
+
+  <div class="alert" id="alert" role="alert">
+    <svg viewBox="0 0 100 120" aria-hidden="true"><path d="M50 6C50 6 14 52 14 76a36 36 0 0 0 72 0C86 52 50 6 50 6Z"/></svg>
+    <span id="alertTxt">Water needed.</span>
+  </div>
+
+  <section class="sky" id="sky" data-state="unknown" aria-label="Light level">
+    <div class="icons" aria-hidden="true">
+      <!-- Moon -->
+      <svg class="ico" data-for="night" viewBox="0 0 120 120" fill="currentColor">
+        <defs><mask id="moonMask"><rect width="120" height="120" fill="#fff"/><circle cx="76" cy="46" r="30" fill="#000"/></mask></defs>
+        <circle cx="54" cy="66" r="36" mask="url(#moonMask)"/>
+        <circle cx="94" cy="24" r="3.2"><animate attributeName="opacity" values="1;.2;1" dur="3s" repeatCount="indefinite"/></circle>
+        <circle cx="106" cy="56" r="2.4"><animate attributeName="opacity" values="1;.2;1" dur="3.7s" repeatCount="indefinite"/></circle>
+        <circle cx="22" cy="26" r="2.6"><animate attributeName="opacity" values="1;.2;1" dur="4.3s" repeatCount="indefinite"/></circle>
+      </svg>
+      <!-- Cloud -->
+      <svg class="ico" data-for="dim" viewBox="0 0 120 120" fill="currentColor">
+        <g transform="translate(-7 -5)"><g>
+          <animateTransform attributeName="transform" type="translate" values="-4 0;4 0;-4 0" dur="7s" repeatCount="indefinite"/>
+          <use href="#cloudShape"/>
+        </g></g>
+      </svg>
+      <!-- Cloud and sun -->
+      <svg class="ico" data-for="day" viewBox="0 0 120 120" fill="currentColor">
+        <defs><mask id="csMask"><rect width="120" height="120" fill="#fff"/>
+          <g transform="translate(2 12) scale(1)"><use href="#cloudShape" fill="#000" stroke="#000" stroke-width="9" stroke-linejoin="round"/></g></mask></defs>
+        <g mask="url(#csMask)">
+          <g transform="translate(40 38) scale(.6) translate(-60 -60)">
+            <g stroke="currentColor" stroke-width="9" stroke-linecap="round">
+              <line x1="60" y1="4" x2="60" y2="22"/>
+              <line x1="60" y1="4" x2="60" y2="22" transform="rotate(-45 60 60)"/>
+              <line x1="60" y1="4" x2="60" y2="22" transform="rotate(-90 60 60)"/>
+              <line x1="60" y1="4" x2="60" y2="22" transform="rotate(-135 60 60)"/>
+              <line x1="60" y1="4" x2="60" y2="22" transform="rotate(45 60 60)"/>
+            </g>
+            <circle cx="60" cy="60" r="26"/>
+          </g>
+        </g>
+        <g transform="translate(2 12) scale(1)"><g>
+          <animateTransform attributeName="transform" type="translate" values="-3 0;3 0;-3 0" dur="8s" repeatCount="indefinite"/>
+          <use href="#cloudShape"/>
+        </g></g>
+      </svg>
+      <!-- Sun -->
+      <svg class="ico" data-for="sun" viewBox="0 0 120 120" fill="currentColor">
+        <g stroke="currentColor" stroke-width="7" stroke-linecap="round">
+          <animateTransform attributeName="transform" type="rotate" from="0 60 60" to="360 60 60" dur="60s" repeatCount="indefinite"/>
+          <line x1="60" y1="7" x2="60" y2="22"/><line x1="60" y1="7" x2="60" y2="22" transform="rotate(45 60 60)"/>
+          <line x1="60" y1="7" x2="60" y2="22" transform="rotate(90 60 60)"/><line x1="60" y1="7" x2="60" y2="22" transform="rotate(135 60 60)"/>
+          <line x1="60" y1="7" x2="60" y2="22" transform="rotate(180 60 60)"/><line x1="60" y1="7" x2="60" y2="22" transform="rotate(225 60 60)"/>
+          <line x1="60" y1="7" x2="60" y2="22" transform="rotate(270 60 60)"/><line x1="60" y1="7" x2="60" y2="22" transform="rotate(315 60 60)"/>
+        </g>
+        <circle cx="60" cy="60" r="25"/>
+      </svg>
+    </div>
+    <div>
+      <div class="lbl">Light</div>
+      <div class="big"><span id="lux">—</span><span class="unit">lux</span></div>
+      <div class="state" id="luxState">Waiting for data</div>
+      <svg class="spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline id="sparkLux" points=""/></svg>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="panel soil" id="soilPanel" aria-label="Soil moisture">
+      <div class="lbl">Soil moisture</div>
+      <div class="soilrow">
+        <svg class="drop" viewBox="0 0 100 120" aria-hidden="true">
+          <defs><clipPath id="dropClip"><path d="M50 6C50 6 14 52 14 76a36 36 0 0 0 72 0C86 52 50 6 50 6Z"/></clipPath></defs>
+          <path d="M50 6C50 6 14 52 14 76a36 36 0 0 0 72 0C86 52 50 6 50 6Z" fill="#eceeef"/>
+          <g clip-path="url(#dropClip)">
+            <g class="lvl" id="lvl" style="transform:translateY(106px)">
+              <g class="w2"><path class="fill2" d="M0 4Q12.5 -4 25 4T50 4T75 4T100 4T125 4T150 4V140H0Z"/></g>
+              <g class="w1"><path class="fill1" d="M0 7Q12.5 -1 25 7T50 7T75 7T100 7T125 7T150 7V140H0Z"/></g>
+            </g>
+            <line id="limitLine" x1="10" x2="90" y1="80.2" y2="80.2" stroke="#17181a" stroke-width="1.4" stroke-dasharray="3 3"/>
+          </g>
+          <path class="outline" d="M50 6C50 6 14 52 14 76a36 36 0 0 0 72 0C86 52 50 6 50 6Z" fill="none" stroke="#17181a" stroke-width="3" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <div class="big"><span id="soilPct">—</span><span class="unit">%</span></div>
+          <div class="state" id="soilState">Waiting for data</div>
+        </div>
+      </div>
+      <div class="limit">The dashed line marks 30%. Below it the plant needs water.</div>
+      <svg class="spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline id="sparkSoil" points=""/></svg>
+    </section>
+
+    <section class="panel temp" aria-label="Temperature">
+      <div class="lbl">Temperature</div>
+      <div class="big"><span id="ds">—</span><span class="unit">°C</span></div>
+      <div class="scale"><i class="mark" id="tMark" style="opacity:0"></i></div>
+      <div class="ends"><span>0</span><span>25</span><span>50 °C</span></div>
+      <div class="sub" id="dhtLine">Second sensor: no reading</div>
+    </section>
+
+    <section class="panel hum" aria-label="Humidity">
+      <div class="lbl">Air humidity</div>
+      <div class="big"><span id="hum">—</span><span class="unit">%</span></div>
+      <div class="scale"><i class="mark" id="hMark" style="opacity:0"></i></div>
+      <div class="ends"><span>0</span><span>50</span><span>100 %</span></div>
+    </section>
+  </div>
+
+  <footer>Readings arrive every few seconds. The small graphs show what has come in since you opened this page.</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.3.4/dist/mqtt.min.js"></script>
+<script>
+(function(){
+  // Must match BASE in the ESP32 code
+  var BASE   = 'eh-hive-7q3x9';
+  var BROKER = 'wss://broker.hivemq.com:8884/mqtt';
+
+  var q = function(s){ return document.querySelector(s); };
+  var hist = {ds:[], hum:[], soil:[], lux:[]};
+  var lastAt = 0, brokerUp = false, devStatus = null, fatal = '';
+  var demo = location.hash === '#demo';
+
+  function num(v, d){ return (v === null || v === undefined || isNaN(v)) ? '—' : Number(v).toFixed(d || 0); }
+  function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+  function push(k, v){
+    if (v === null || v === undefined || isNaN(v)) return;
+    hist[k].push(v); if (hist[k].length > 90) hist[k].shift();
+  }
+  function spark(id, k){
+    var a = hist[k], el = q(id);
+    if (a.length < 2){ el.setAttribute('points', ''); return; }
+    var min = Math.min.apply(null, a), max = Math.max.apply(null, a), span = (max - min) || 1;
+    el.setAttribute('points', a.map(function(v, i){
+      return (i / (a.length - 1) * 100).toFixed(1) + ',' + (22 - ((v - min) / span) * 20).toFixed(1);
+    }).join(' '));
+  }
+  function skyState(l){
+    if (l === null || l === undefined || isNaN(l)) return {key:'unknown', label:'No light reading'};
+    if (l < 10)   return {key:'night', label:'Dark'};
+    if (l < 200)  return {key:'dim',   label:'Dim'};
+    if (l < 3000) return {key:'day',   label:'Daylight'};
+    return {key:'sun', label:'Direct sun'};
+  }
+
+  function render(d){
+    push('ds', d.ds); push('hum', d.hum); push('soil', d.soil); push('lux', d.lux);
+
+    // light
+    var st = skyState(d.lux);
+    q('#sky').setAttribute('data-state', st.key);
+    q('#lux').textContent = (d.lux === null || d.lux === undefined) ? '—' : Math.round(d.lux).toLocaleString();
+    q('#luxState').textContent = st.label;
+    spark('#sparkLux', 'lux');
+
+    // soil
+    var s = (d.soil === null || d.soil === undefined) ? null : clamp(d.soil, 0, 100);
+    var dry = !!d.dry;
+    q('#soilPanel').classList.toggle('dry', dry);
+    q('#soilPct').textContent = s === null ? '—' : Math.round(s);
+    q('#soilState').textContent = s === null ? 'No soil reading' : dry ? 'Needs water' : (s < 75 ? 'Moist' : 'Well watered');
+    if (s !== null) q('#lvl').style.transform = 'translateY(' + (106 - s * 1.06).toFixed(1) + 'px)';
+    if (s !== null) q('#limitLine').setAttribute('stroke', s >= 30 ? '#fbfbfa' : '#17181a');
+    q('#alert').classList.toggle('on', dry);
+    q('#alertTxt').textContent = 'Water needed. Soil moisture is ' + (s === null ? '—' : Math.round(s)) + '%.';
+    document.title = dry ? 'Water needed - Field monitor' : 'Field monitor';
+    spark('#sparkSoil', 'soil');
+
+    // temperature
+    q('#ds').textContent = num(d.ds, 1);
+    var tm = q('#tMark');
+    if (d.ds === null || d.ds === undefined){ tm.style.opacity = 0; }
+    else { tm.style.opacity = 1; tm.style.left = clamp(d.ds / 50 * 100, 0, 100) + '%'; }
+    q('#dhtLine').textContent = (d.dht === null || d.dht === undefined)
+      ? 'Second sensor: no reading' : 'Second sensor reads ' + Math.round(d.dht) + ' °C';
+
+    // humidity
+    q('#hum').textContent = num(d.hum, 0);
+    var hm = q('#hMark');
+    if (d.hum === null || d.hum === undefined){ hm.style.opacity = 0; }
+    else { hm.style.opacity = 1; hm.style.left = clamp(d.hum, 0, 100) + '%'; }
+  }
+
+  function ago(sec){
+    if (sec < 60) return Math.round(sec) + ' s';
+    if (sec < 3600) return Math.round(sec / 60) + ' min';
+    return Math.round(sec / 3600) + ' h';
+  }
+  function tick(){
+    var age = (Date.now() - lastAt) / 1000, cls = '', txt = '', stale = false;
+    if (fatal){ cls = 'off'; txt = fatal; }
+    else if (!brokerUp){ txt = 'Connecting to the cloud'; }
+    else if (devStatus === 'sleeping'){ cls = 'sleep'; txt = 'Sleeping at night. Back at 5:30 am'; stale = true; }
+    else if (!lastAt){ txt = 'Waiting for the station'; }
+    else if (devStatus === 'offline' || age > 40){
+      cls = 'off'; txt = 'Station offline. Showing the last reading received.'; stale = true;
+    } else { cls = 'live'; txt = 'Live, updated ' + ago(age) + ' ago'; }
+    q('#pill').className = 'pill ' + cls;
+    q('#pillTxt').textContent = txt;
+    document.body.classList.toggle('stale', stale);
+  }
+
+  function demoLoop(){
+    var t0 = Date.now();
+    function step(){
+      var t = (Date.now() - t0) / 1000;
+      var seq = [3, 85, 640, 14500];
+      var lux = seq[Math.floor(t / 7) % 4] * (1 + 0.04 * Math.sin(t));
+      var soil = Math.round(50 + 40 * Math.sin(t / 9));
+      render({ds: 26 + 3 * Math.sin(t / 20), dht: 27, hum: 55 + 10 * Math.sin(t / 15),
+              soil: soil, lux: lux, dry: soil < 30});
+      lastAt = Date.now();
+    }
+    step(); setInterval(step, 2000);
+  }
+
+  function start(){
+    if (demo){ brokerUp = true; devStatus = 'online'; demoLoop(); return; }
+    if (typeof mqtt === 'undefined'){ fatal = 'Could not load the connection library. Check your internet.'; return; }
+    var c = mqtt.connect(BROKER, {
+      clientId: 'eh-dash-' + Math.random().toString(16).slice(2, 10),
+      reconnectPeriod: 3000, connectTimeout: 10000
+    });
+    c.on('connect', function(){ brokerUp = true; c.subscribe(BASE + '/#'); });
+    c.on('close',   function(){ brokerUp = false; });
+    c.on('offline', function(){ brokerUp = false; });
+    c.on('message', function(topic, msg){
+      var text = msg.toString();
+      if (topic === BASE + '/status'){ devStatus = text; }
+      else if (topic === BASE + '/data'){
+        try { render(JSON.parse(text)); lastAt = Date.now(); } catch (e) {}
+      }
+    });
+  }
+
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches){
+    document.querySelectorAll('svg').forEach(function(s){ if (s.pauseAnimations) s.pauseAnimations(); });
+  }
+  tick(); setInterval(tick, 1000);
+  start();
+})();
+</script>
+</body>
+</html>
