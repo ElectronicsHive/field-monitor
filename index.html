@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soil Route</title>
+<style>
+:root{--g1:#1b4d2b;--g2:#3f8f3f;--bg:#f2f7f1;--ink:#1d3b25;--mut:#5d6f62}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink)}
+nav{background:var(--g1);color:#fff;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:14px 5%;position:sticky;top:0;z-index:5}
+nav b{font-size:24px;letter-spacing:.5px}nav a{color:#fff;text-decoration:none;font-weight:600;margin-left:20px;padding-bottom:3px}nav a.on{border-bottom:2px solid #9be29b}
+.hero{background:linear-gradient(135deg,#1b4d2b,#4a9a45);color:#fff;text-align:center;padding:56px 5%}
+.hero h1{font-size:clamp(28px,5vw,46px);margin:0 0 14px}.hero p{max-width:780px;margin:auto;font-size:18px;line-height:1.6}
+main{max-width:1180px;margin:0 auto;padding:28px 5% 60px}.pg{display:none}.pg.on{display:block}
+.card{background:#fff;border-radius:16px;padding:26px;box-shadow:0 2px 10px rgba(0,0,0,.06);margin-bottom:24px}
+h2{margin:0 0 10px;color:var(--g1)}.mut{color:var(--mut);line-height:1.6}
+.pill{display:inline-block;padding:8px 14px;border-radius:999px;font-weight:700;background:#fdeccf;color:#7a5200}.pill.on{background:#d6f1d6;color:#1b5e20}
+button{border:0;border-radius:10px;padding:13px 22px;font-weight:700;font-size:16px;cursor:pointer;background:var(--g1);color:#fff;margin:0 8px 8px 0}
+button.alt{background:#6b7a70}button:disabled{opacity:.5;cursor:default}
+input,select{font:inherit;padding:12px 14px;border:2px solid #cfe0cf;border-radius:10px;background:#fff;margin:0 8px 8px 0;max-width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px}
+.stat{background:#fff;border-radius:14px;padding:20px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.stat h3{margin:0 0 22px;font-size:17px}.stat .v{font-size:34px;font-weight:800;margin-bottom:10px}.stat small{color:var(--mut)}
+.reco{background:#e4f1e1;border-radius:12px;padding:20px;font-weight:700;font-size:18px;line-height:1.5;margin:14px 0}
+.warn{background:#fff6dd;border-left:5px solid #e0a100;border-radius:10px;padding:16px 20px;line-height:1.6}
+.bar{display:flex;flex-wrap:wrap}.bar input{flex:1;min-width:220px}
+.crop{background:#fff;border-radius:14px;border-top:6px solid var(--g1);padding:22px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.crop h3{margin:0 0 10px;font-size:24px;color:var(--g1)}.chip{display:inline-block;background:#e4f1e1;color:var(--g1);border-radius:999px;padding:5px 12px;font-size:14px;margin-bottom:12px}
+.crop button{width:100%;margin:8px 0 0}
+dialog{border:0;border-radius:16px;max-width:560px;width:92%;padding:26px}dialog::backdrop{background:rgba(0,0,0,.5)}dialog p{line-height:1.6}
+table{width:100%;border-collapse:collapse;margin-top:12px}th,td{text-align:left;padding:10px;border-bottom:1px solid #e1ece1;font-size:15px}th{color:var(--g1)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #e1ece1;padding:12px 0;flex-wrap:wrap}.row button{margin:0}
+</style></head><body>
+<nav><b>🌱 SOIL ROUTE</b><div id="links"><a href="#home">Home</a><a href="#booklet">Booklet</a><a href="#irrigation">Smart Irrigation</a><a href="#planner">Planner</a><a href="#history">History</a></div></nav>
+<header class="hero"><h1 id="h1"></h1><p id="hp"></p></header>
+<main>
+<section id="home" class="pg">
+ <div class="card"><h2>Connect Your Soil Route Device</h2>
+  <p class="mut" id="how"></p>
+  <select id="mode"><option value="local">Device WiFi (no internet needed)</option><option value="cloud">Internet (cloud)</option></select><br>
+  <span id="pill" class="pill">Not Connected</span><p>
+  <button id="bc">Connect Soil Route</button><button id="bd" class="alt">Disconnect</button></p>
+  <p class="mut" id="note">Waiting for device connection.</p></div>
+ <h2>Live Soil Monitoring Dashboard</h2><p class="mut">Sensor readings from your connected Soil Route device.</p>
+ <div class="grid">
+  <div class="stat"><h3>🌱 Soil Moisture</h3><div class="v" id="v-soil">--</div><small>Percentage (%)</small></div>
+  <div class="stat"><h3>🌡️ Soil Temperature</h3><div class="v" id="v-ds">--</div><small>Degrees Celsius (°C)</small></div>
+  <div class="stat"><h3>🌤️ Air Temperature</h3><div class="v" id="v-dht">--</div><small>Degrees Celsius (°C)</small></div>
+  <div class="stat"><h3>💧 Air Humidity</h3><div class="v" id="v-hum">--</div><small>Percentage (%)</small></div>
+  <div class="stat"><h3>☀️ Light Intensity</h3><div class="v" id="v-lux">--</div><small>Lux</small></div>
+ </div>
+ <div class="card"><h2>🌾 Crop Recommendation</h2>
+  <p class="mut">Soil Route can help you understand soil conditions. The recommendation below is a basic moisture-based suggestion and is not a complete crop suitability assessment.</p>
+  <div class="reco" id="reco">Connect your Soil Route device to receive a suggestion.</div>
+  <p class="mut">Crop selection also depends on soil type, pH, climate, season and local growing conditions.</p>
+  <button id="save" disabled>Save Readings &amp; Crop Recommendation</button></div>
+ <div class="warn"><b>Important:</b> Soil moisture readings can differ depending on sensor type, calibration and soil conditions. Always confirm with local field conditions and your agriculture officer.</div>
+</section>
+<section id="booklet" class="pg">
+ <div class="card bar"><input id="q" placeholder="Search a crop, plant or tree, e.g. Mango, Neem, Rice"><select id="cat"></select></div>
+ <p><b id="cnt"></b></p><div class="grid" id="list"></div><dialog id="dlg"></dialog>
+</section>
+<section id="irrigation" class="pg">
+ <div class="card"><h2>Smart Irrigation</h2><p class="mut">Pick your crop to compare its ideal soil moisture with the live reading from your device.</p>
+  <select id="icrop"></select><div class="reco" id="iadv">Connect your device on the Home page to get advice.</div><p class="mut" id="idet"></p></div>
+</section>
+<section id="planner" class="pg">
+ <div class="card"><h2>Crop Planner</h2><p class="mut">Choose a crop and its sowing date to see the expected harvest.</p>
+  <select id="pcrop"></select><input type="date" id="pdate"><input id="pname" placeholder="Field or plot name (optional)"><br><button id="padd">Add to planner</button></div>
+ <div class="card"><h2>My Planners</h2><div id="plist"></div></div>
+</section>
+<section id="history" class="pg">
+ <div class="card"><h2>Saved Readings</h2><button id="hcsv" class="alt">Download CSV</button><button id="hclr" class="alt">Clear all</button>
+  <div style="overflow:auto"><table id="ht"></table></div></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.3.4/dist/mqtt.min.js"></script>
+<script>
+// ---- Settings ----
+const DEVICE='http://192.168.4.1';      // the ESP32's own WiFi address
+const WIFI='Plant-Monitor';             // the ESP32's WiFi name
+const BASE='eh-hive-7q3x9';             // same as BASE in the ESP32 code (internet mode)
+
+// name, category, season, soil, water, moisture min, moisture max, days to maturity, tips
+const C=[
+["Rice","Cereals & Grains","Kharif (Jun-Jul)","Clay or clay loam, pH 5.5-7","Keep 2-5 cm standing water through most stages",60,100,120,"Transplant 20-25 day old seedlings. Drain the field about 10 days before harvest. Watch for stem borer and blast."],
+["Wheat","Cereals & Grains","Rabi (Oct-Dec)","Loam or clay loam, pH 6-7.5","4-6 irrigations: crown root, tillering, flowering, grain filling",40,60,125,"Sow in rows 20 cm apart, 5 cm deep. Do not let water stand. Watch for rust and aphids."],
+["Maize","Cereals & Grains","Kharif, Rabi or Zaid","Well-drained loam, pH 5.8-7.5","Regular light irrigation; critical at tasseling and silking",40,65,100,"Sow 60 x 20 cm. Avoid waterlogging. Scout for fall armyworm early."],
+["Bajra (Pearl millet)","Cereals & Grains","Kharif (Jun-Jul)","Sandy loam, pH 6.5-8; drought tolerant","Mostly rainfed; 1-2 protective irrigations in dry spells",20,45,80,"Thin seedlings to 10-15 cm at 2 weeks. Good for low-rainfall fields."],
+["Sorghum (Jowar)","Cereals & Grains","Kharif or Rabi","Deep black or red loam, pH 6-8.5","Moderate; irrigate at boot and grain filling in dry spells",25,50,110,"Sow 45 x 15 cm. Early sowing helps avoid shoot fly."],
+["Chickpea (Gram)","Pulses & Legumes","Rabi (Oct-Nov)","Well-drained loam, pH 6-8","1-2 light irrigations, at branching and pod filling",25,45,105,"Avoid excess water. Use wilt-resistant varieties and watch for pod borer."],
+["Mustard","Oilseeds","Rabi (Oct)","Loam, pH 6-7.5","1-2 irrigations, at branching and flowering",30,50,125,"Sow 30 x 10 cm. Watch for aphids at flowering."],
+["Groundnut","Oilseeds","Kharif (Jun-Jul)","Loose sandy loam, pH 6-7","Light and frequent; critical at flowering and pegging",30,55,115,"Apply gypsum at pegging. Avoid waterlogging. Harvest when the leaves turn yellow."],
+["Soybean","Oilseeds","Kharif (Jun-Jul)","Well-drained loam, pH 6-7","Mostly rainfed; irrigate at flowering and pod fill if dry",40,60,100,"Treat seed with rhizobium culture. Sow 45 x 5 cm."],
+["Cotton","Fibre & Cash Crops","Kharif (Apr-Jun)","Deep black soil, pH 6-8","Avoid water stress at flowering and boll formation",35,60,165,"Check for bollworm and sucking pests every week."],
+["Sugarcane","Fibre & Cash Crops","Spring or Autumn planting","Deep loam, pH 6.5-7.5","Heavy; irrigate every 7-10 days in dry weather",55,80,330,"Plant 3-bud setts. Earth up at 3-4 months. Trash mulch saves water."],
+["Potato","Vegetables","Rabi (Oct-Nov)","Loose sandy loam, pH 5.5-6.5","Light, frequent irrigation; keep soil evenly moist",50,70,95,"Plant on ridges and earth up. Watch for late blight in cool, damp weather."],
+["Tomato","Vegetables","Most seasons with care","Well-drained loam, pH 6-7","Even moisture; water at the base, keep leaves dry",50,70,80,"Stake the plants. Watch for blight and fruit borer. Days are counted from transplanting."],
+["Onion","Vegetables","Rabi (Oct-Dec)","Loam, pH 6-7","Regular light irrigation; stop 10 days before harvest",45,65,135,"Weed early because roots are shallow. Cure bulbs in shade before storage."],
+["Brinjal (Eggplant)","Vegetables","Kharif or Summer","Loam, pH 5.5-6.5","Regular irrigation; mulch to hold moisture",50,70,120,"Pick fruit often. Look for shoot and fruit borer."],
+["Spinach","Vegetables","Cool season (Oct-Feb)","Fertile loam, pH 6-7","Keep soil moist; light watering every 2-3 days",55,75,40,"Sow in rows 20 cm apart. Cut leaves when they are 15-20 cm tall."],
+["Mango","Fruit Trees","Plant in rainy season (Jul-Aug)","Deep well-drained loam, pH 5.5-7.5","Water young trees weekly; reduce before flowering",30,55,1460,"Dig 1 m pits. Stake young trees. Protect from hoppers at flowering."],
+["Banana","Fruit Trees","Feb-Mar or Jun-Jul","Rich loam, pH 6-7.5","Heavy; keep soil moist and mulched",60,85,330,"Space 2-3 m apart, remove extra suckers and protect from strong wind."],
+["Neem","Trees & Medicinal Plants","Rainy season","Adaptable, well drained; very drought hardy","Water young plants only; mature trees need little",15,40,1095,"Raise seedlings first. Protect saplings from grazing."],
+["Tulsi (Holy basil)","Trees & Medicinal Plants","Spring to monsoon","Loamy, well drained, pH 6-7.5","Moderate; avoid waterlogging",40,60,90,"Pinch off flower buds to get more leaves."],
+["Aloe vera","Trees & Medicinal Plants","Any season","Sandy, very well drained","Water rarely; let the soil dry between waterings",15,35,270,"Root rot is the main risk, so avoid wet soil."],
+["Marigold","Flowers","Rainy, winter or summer","Loam, pH 6-7.5","Regular light watering",40,60,75,"Pinch the tips at 30 days for more flowers. Watch for aphids and mites."]
+];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const L=k=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return[]}};
+const S=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const fmt=(v,d)=>(v==null||isNaN(v))?'--':Number(v).toFixed(d);
+const T={home:["Understand Your Soil. Grow Better.","Smart agriculture begins with understanding your soil. Connect your Soil Route device to monitor field conditions and explore suitable crop recommendations."],
+booklet:["Crop & Plant Growing Booklet","Explore crops, fruit trees, medicinal plants, flowers and useful trees. Open any entry for a practical growing guide."],
+irrigation:["Smart Irrigation","Compare your live soil moisture with what your crop needs."],
+planner:["Crop Planner","Plan sowing dates and see when to expect your harvest."],
+history:["History","Readings you saved from your Soil Route device."]};
+
+let last=null,timer=null,mq=null;
+function status(on,msg){$('#pill').textContent=on?'Connected':'Not Connected';$('#pill').className='pill'+(on?' on':'');$('#note').textContent=msg}
+function reco(m){if(m==null)return null;
+ const st=m<20?'Very dry soil':m<35?'Dry soil':m<60?'Moderately moist soil':m<80?'Moist soil':'Very wet soil';
+ const fit=C.filter(c=>m>=c[5]&&m<=c[6]).sort((a,b)=>Math.abs(m-(a[5]+a[6])/2)-Math.abs(m-(b[5]+b[6])/2)).slice(0,5).map(c=>c[0]);
+ return st+' ('+Math.round(m)+'%). Crops that suit this moisture: '+(fit.join(', ')||'none in the booklet')+'.'}
+function show(d){last=d;
+ $('#v-soil').textContent=fmt(d.soil,0);$('#v-ds').textContent=fmt(d.ds,1);$('#v-dht').textContent=fmt(d.dht,0);$('#v-hum').textContent=fmt(d.hum,0);$('#v-lux').textContent=d.lux==null?'--':Math.round(d.lux).toLocaleString();
+ const r=reco(d.soil);$('#reco').textContent=r||'No soil moisture reading yet.';$('#save').disabled=!r;advice()}
+async function pull(){try{const r=await fetch(DEVICE+'/data',{cache:'no-store'});show(await r.json());status(true,'Receiving live data from the device.')}
+ catch(e){status(false,'Could not reach the device. Join its WiFi ('+WIFI+') first, then press Connect.')}}
+function cloud(){if(typeof mqtt==='undefined'){status(false,'Internet mode needs an internet connection.');return}
+ mq=mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{reconnectPeriod:3000});
+ mq.on('connect',()=>{mq.subscribe(BASE+'/data');status(true,'Connected to the cloud. Waiting for data...')});
+ mq.on('message',(t,m)=>{try{show(JSON.parse(m.toString()));status(true,'Receiving live data over the internet.')}catch(e){}});
+ mq.on('close',()=>status(false,'Cloud connection lost. Retrying...'))}
+function stop(){clearInterval(timer);timer=null;if(mq){mq.end(true);mq=null}}
+$('#bc').onclick=()=>{stop();if($('#mode').value==='local'){pull();timer=setInterval(pull,2000)}else cloud()};
+$('#bd').onclick=()=>{stop();status(false,'Disconnected.');last=null;['soil','ds','dht','hum','lux'].forEach(k=>$('#v-'+k).textContent='--');
+ $('#reco').textContent='Connect your Soil Route device to receive a suggestion.';$('#save').disabled=true;advice()};
+function how(){$('#how').textContent=$('#mode').value==='local'
+ ?'First join the WiFi network created by your Soil Route device ('+WIFI+') on this computer or phone. Then press the button below.'
+ :'Your device must be switched on and connected to the internet. Then press the button below.'}
+$('#mode').onchange=how;
+$('#save').onclick=()=>{if(!last)return;const h=L('sr_hist');
+ h.unshift({t:new Date().toLocaleString(),soil:last.soil,ds:last.ds,dht:last.dht,hum:last.hum,lux:last.lux,r:reco(last.soil)});S('sr_hist',h.slice(0,500));
+ $('#note').textContent='Reading saved. See the History page.'};
+
+// Booklet
+$('#cat').innerHTML='<option value="">All categories</option>'+[...new Set(C.map(c=>c[1]))].sort().map(c=>'<option>'+esc(c)+'</option>').join('');
+function crops(){const q=$('#q').value.toLowerCase(),k=$('#cat').value;
+ const f=C.map((c,i)=>[c,i]).filter(([c])=>(!k||c[1]===k)&&(!q||(c[0]+c[1]).toLowerCase().includes(q)));
+ $('#cnt').textContent='Showing '+f.length+' of '+C.length+' entries';
+ $('#list').innerHTML=f.map(([c,i])=>'<div class="crop"><h3>'+esc(c[0])+'</h3><span class="chip">'+esc(c[1])+'</span><p class="mut">Open the growing guide for soil, watering, care, pests and harvest.</p><button onclick="guide('+i+')">View growing guide →</button></div>').join('')}
+function guide(i){const c=C[i];$('#dlg').innerHTML='<h2>'+esc(c[0])+'</h2><span class="chip">'+esc(c[1])+'</span>'
+ +'<p><b>Season:</b> '+esc(c[2])+'<br><b>Soil:</b> '+esc(c[3])+'<br><b>Watering:</b> '+esc(c[4])+'<br><b>Ideal soil moisture:</b> '+c[5]+'-'+c[6]+'%<br><b>Time to maturity:</b> about '+c[7]+' days<br><b>Tips:</b> '+esc(c[8])+'</p>'
+ +'<p class="mut">General guidance only. Confirm with your local agriculture officer.</p><button onclick="dlg.close()">Close</button>';$('#dlg').showModal()}
+$('#q').oninput=crops;$('#cat').onchange=crops;
+
+// Irrigation
+$('#icrop').innerHTML=$('#pcrop').innerHTML=C.map((c,i)=>'<option value="'+i+'">'+esc(c[0])+'</option>').join('');
+function advice(){const c=C[$('#icrop').value||0];const m=last&&last.soil;
+ $('#idet').textContent='Ideal soil moisture for '+c[0]+': '+c[5]+'-'+c[6]+'%. '+c[4]+'.';
+ if(m==null){$('#iadv').textContent='Connect your device on the Home page to get advice.';return}
+ $('#iadv').textContent=m<c[5]?'Irrigate now. Soil moisture is '+Math.round(m)+'%, below the ideal '+c[5]+'%.':m>c[6]?'Hold watering. Soil moisture is '+Math.round(m)+'%, above the ideal '+c[6]+'%.':'Soil moisture is '+Math.round(m)+'%. This is in the ideal range, no irrigation needed.'}
+$('#icrop').onchange=advice;
+
+// Planner
+function plans(){const p=L('sr_plan');$('#plist').innerHTML=p.length?p.map((x,i)=>{const c=C[x.c],h=new Date(x.d);h.setDate(h.getDate()+c[7]);
+ return '<div class="row"><div><b>'+esc(c[0])+'</b>'+(x.n?' ('+esc(x.n)+')':'')+'<br><span class="mut">Sow: '+new Date(x.d).toLocaleDateString()+'  |  Expected harvest: '+h.toLocaleDateString()+'</span></div><button class="alt" onclick="delPlan('+i+')">Remove</button></div>'}).join(''):'<p class="mut">No plans yet.</p>'}
+function delPlan(i){const p=L('sr_plan');p.splice(i,1);S('sr_plan',p);plans()}
+$('#padd').onclick=()=>{if(!$('#pdate').value){alert('Please choose a sowing date.');return}
+ const p=L('sr_plan');p.push({c:+$('#pcrop').value,d:$('#pdate').value,n:$('#pname').value.trim()});S('sr_plan',p);$('#pname').value='';plans()};
+
+// History
+function hist(){const h=L('sr_hist');$('#ht').innerHTML=h.length?'<tr><th>Time</th><th>Moisture %</th><th>Soil °C</th><th>Air °C</th><th>Humidity %</th><th>Lux</th><th>Suggestion</th></tr>'
+ +h.map(x=>'<tr><td>'+esc(x.t)+'</td><td>'+fmt(x.soil,0)+'</td><td>'+fmt(x.ds,1)+'</td><td>'+fmt(x.dht,0)+'</td><td>'+fmt(x.hum,0)+'</td><td>'+(x.lux==null?'--':Math.round(x.lux))+'</td><td>'+esc(x.r||'')+'</td></tr>').join(''):'<tr><td class="mut">Nothing saved yet.</td></tr>'}
+$('#hclr').onclick=()=>{if(confirm('Delete all saved readings?')){S('sr_hist',[]);hist()}};
+$('#hcsv').onclick=()=>{const h=L('sr_hist');const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+ const t='Time,Moisture,SoilTemp,AirTemp,Humidity,Lux,Suggestion\n'+h.map(x=>[x.t,x.soil,x.ds,x.dht,x.hum,x.lux,x.r].map(q).join(',')).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='soil-route-history.csv';a.click()};
+
+// Navigation
+function route(){const p=(location.hash||'#home').slice(1);const id=T[p]?p:'home';
+ document.querySelectorAll('.pg').forEach(s=>s.classList.toggle('on',s.id===id));
+ document.querySelectorAll('#links a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+id));
+ $('#h1').textContent=T[id][0];$('#hp').textContent=T[id][1];
+ if(id==='booklet')crops();if(id==='planner')plans();if(id==='history')hist();if(id==='irrigation')advice();scrollTo(0,0)}
+addEventListener('hashchange',route);how();status(false,'Waiting for device connection.');route();
+</script></body></html>
